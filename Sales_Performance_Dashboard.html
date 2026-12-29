@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live Sales Performance Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+:root{--navy:#142b4a;--blue:#2f75b5;--teal:#16a6a1;--bg:#f3f6fb;--ink:#233044;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.45 Arial,sans-serif;color:var(--ink)}
+header{background:linear-gradient(115deg,#142b4a,#205b83);color:white;padding:25px clamp(18px,4vw,54px)}
+h1{margin:0;font-size:clamp(22px,3vw,32px)}header p{margin:7px 0 0;color:#d8e8f6}
+main{max-width:1440px;margin:auto;padding:22px clamp(14px,3vw,40px) 40px}
+.toolbar,.filters,.cards,.charts{display:grid;gap:14px}.toolbar{grid-template-columns:1fr auto auto;align-items:center;margin-bottom:16px}
+.status{color:var(--muted);font-size:13px}.btn{border:0;border-radius:9px;background:var(--blue);color:white;padding:11px 16px;font-weight:700;cursor:pointer}.btn.alt{background:white;color:var(--navy);border:1px solid #cbd5e1}
+.filters{grid-template-columns:repeat(4,minmax(150px,1fr));background:white;padding:16px;border-radius:14px;box-shadow:0 2px 10px #142b4a0d}
+label{font-size:12px;color:var(--muted);font-weight:700;display:block;margin-bottom:6px}select{width:100%;padding:10px;border:1px solid #d6dfeb;border-radius:8px;background:white;color:var(--ink)}
+.cards{grid-template-columns:repeat(4,1fr);margin:16px 0}.card,.panel{background:white;border:1px solid #e4eaf2;border-radius:14px;padding:17px;box-shadow:0 2px 10px #142b4a08}
+.klabel{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.07em}.kvalue{font-size:clamp(20px,2.6vw,29px);font-weight:800;color:var(--navy);margin-top:8px;overflow-wrap:anywhere}
+.charts{grid-template-columns:1fr 1fr}.panel h2{font-size:16px;margin:0 0 12px;color:var(--navy)}.chartbox{height:290px;position:relative}
+.insights{margin-top:16px}.insight{padding:11px 13px;margin:8px 0;border-radius:9px;background:#f1f6fb;border-left:4px solid var(--teal)}
+.tablewrap{overflow:auto;max-height:360px}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid #e8edf3;white-space:nowrap}th{position:sticky;top:0;background:#edf3f8;color:#334155}
+.small{font-size:12px;color:var(--muted)}.foot{margin-top:16px;color:var(--muted);font-size:12px}
+@media(max-width:850px){.cards{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}.toolbar{grid-template-columns:1fr 1fr}.status{grid-column:1/-1}}
+@media(max-width:520px){.filters{grid-template-columns:1fr 1fr}.toolbar{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}}
+</style>
+<style>
+:root{--navy:#101d3a;--blue:#326da8;--teal:#17a6a0;--bg:#edf1f7;--ink:#1e2b43;--muted:#65738a}
+body{background:#edf1f7;color:var(--ink);font-family:Arial,sans-serif}
+.hero{padding:25px clamp(18px,4vw,54px);background:linear-gradient(110deg,#101b35 0%,#183e69 60%,#246b83 100%);border-bottom:5px solid #e9b83e}
+.hero-inner{max-width:1440px;margin:auto;text-align:center}
+.hero .eyebrow{font-size:11px;letter-spacing:.24em;font-weight:700;color:#8dd8dc;margin-bottom:7px}
+.hero h1{font-size:clamp(24px,3.4vw,38px);letter-spacing:.045em;color:#fff}
+.hero h1 span{color:#f5c84b}
+.hero p{color:#d7e6f4;margin:8px 0 0;font-size:14px}
+.product-ribbon{display:flex;align-items:stretch;gap:3px;background:#172747;padding:5px clamp(14px,3vw,40px);overflow:hidden}
+.product-tag{display:flex;align-items:center;gap:9px;padding:9px 17px;color:white;background:#274f7b;min-width:125px}
+.product-tag:nth-child(2){background:#1d7180}.product-tag:nth-child(3){background:#7b4b82}.product-tag:nth-child(4){background:#a65b3b}
+.product-tag span{font-size:22px}.product-tag b{font-size:11px;letter-spacing:.09em}
+.ribbon-note{margin-left:auto;align-self:center;color:#f5c84b;font-size:11px;letter-spacing:.15em;font-weight:700}
+main{max-width:1440px}
+.toolbar{margin-top:2px}
+.filters{border-radius:4px;border-top:4px solid #326da8;box-shadow:0 3px 12px #16284a12}
+.card{border:0;border-radius:4px;box-shadow:0 4px 12px #16284a18;color:white;min-height:112px;position:relative;overflow:hidden}
+.card:nth-child(1){background:linear-gradient(135deg,#1d3e68,#2e6d9f)}
+.card:nth-child(2){background:linear-gradient(135deg,#087f83,#20aaa1)}
+.card:nth-child(3){background:linear-gradient(135deg,#654a87,#8a6caf)}
+.card:nth-child(4){background:linear-gradient(135deg,#a85d37,#d18b42)}
+.klabel{color:#e3edf7;font-size:11px;letter-spacing:.1em}
+.kvalue{color:#fff;font-size:clamp(22px,2.8vw,31px)}
+.panel{border:0;border-radius:5px;box-shadow:0 3px 13px #16284a12;border-top:3px solid #326da8}
+.panel h2{color:#1d3558;font-weight:700}
+.charts{gap:16px}
+.chartbox{height:280px}
+.insights{border-top-color:#16a6a1}
+.insight{background:#eef7f8;border-left-color:#16a6a1}
+table th{background:#18385f;color:white}
+table td{background:#fff}
+.btn{border-radius:4px;background:#1d6c8b}
+.btn.alt{border-radius:4px}
+select{border-radius:4px}
+.foot{line-height:1.6}
+@media(max-width:600px){.product-ribbon{flex-wrap:wrap}.ribbon-note{display:none}.product-tag{flex:1;min-width:42%}}
+</style>
+</head><body>
+<header class="hero">
+  <div class="hero-inner">
+    <div class="eyebrow">BUSINESS INTELLIGENCE • SALES ANALYTICS</div>
+    <h1>SALES PERFORMANCE <span>DASHBOARD</span></h1>
+    <p>Turning sales data into clear business insights</p>
+  </div>
+</header>
+<div class="product-ribbon">
+  <div class="product-tag"><span>📱</span><b>MOBILE</b></div>
+  <div class="product-tag"><span>💻</span><b>LAPTOP</b></div>
+  <div class="product-tag"><span>📟</span><b>TABLET</b></div>
+  <div class="product-tag"><span>📺</span><b>TV</b></div>
+  <div class="ribbon-note">PRODUCT PORTFOLIO</div>
+</div>
+<main>
+<div class="toolbar"><div><b>Dashboard controls</b><div class="status" id="status">Using the workbook data packaged with this dashboard.</div></div>
+<button class="btn" id="connect">Connect Excel for auto-refresh</button><button class="btn alt" id="upload">Upload / refresh Excel</button><input id="file" type="file" accept=".xlsx,.xls,.csv" hidden></div>
+<div class="filters">
+<div><label for="region">REGION</label><select id="region"></select></div>
+<div><label for="product">PRODUCT</label><select id="product"></select></div>
+<div><label for="person">SALESPERSON</label><select id="person"></select></div>
+<div><label for="month">MONTH</label><select id="month"></select></div>
+</div>
+<div class="cards">
+<div class="card"><div class="klabel">TOTAL REVENUE</div><div class="kvalue" id="revenue">—</div></div>
+<div class="card"><div class="klabel">UNITS SOLD</div><div class="kvalue" id="units">—</div></div>
+<div class="card"><div class="klabel">SALES RECORDS</div><div class="kvalue" id="records">—</div></div>
+<div class="card"><div class="klabel">AVG. REVENUE / RECORD</div><div class="kvalue" id="average">—</div></div>
+</div>
+<div class="charts">
+<div class="panel"><h2>Revenue by region</h2><div class="chartbox"><canvas id="regionChart"></canvas></div></div>
+<div class="panel"><h2>Revenue by product</h2><div class="chartbox"><canvas id="productChart"></canvas></div></div>
+<div class="panel"><h2>Monthly revenue</h2><div class="chartbox"><canvas id="monthChart"></canvas></div></div>
+<div class="panel"><h2>Top salespeople</h2><div class="chartbox"><canvas id="personChart"></canvas></div></div>
+</div>
+<div class="panel insights"><h2>AI-assisted performance insights</h2><div id="insights"></div><div class="small">These are automatically calculated descriptive observations from the selected records, not forecasts.</div></div>
+<div class="panel" style="margin-top:16px"><h2>Filtered sales records</h2><div class="tablewrap"><table><thead><tr><th>Date</th><th>Salesperson</th><th>Region</th><th>Product</th><th>Units</th><th>Revenue</th></tr></thead><tbody id="body"></tbody></table></div></div>
+<div class="foot">Data is not edited by this dashboard. To refresh from a workbook, use Upload / refresh Excel. For automatic refresh, use Chrome or Edge, connect the workbook, keep this page open, and allow file access when prompted. Refresh checks run every 30 seconds.</div>
+</main>
+<script>
+const INITIAL = [{"date": "2024-01-01T00:00:00", "person": "Suresh", "region": "North", "product": "Mobile", "units": 25.0, "revenue": 10000.0}, {"date": "2024-01-02T00:00:00", "person": "Sai", "region": "North", "product": "Mobile", "units": 15.0, "revenue": 20000.0}, {"date": "2024-01-03T00:00:00", "person": "Siva", "region": "North", "product": "Mobile", "units": 35.0, "revenue": 30000.0}, {"date": "2024-01-04T00:00:00", "person": "Phani", "region": "North", "product": "Mobile", "units": 48.0, "revenue": 40000.0}, {"date": "2024-01-05T00:00:00", "person": "Sathish", "region": "North", "product": "Mobile", "units": 58.0, "revenue": 50000.0}, {"date": "2024-01-06T00:00:00", "person": "Balu", "region": "North", "product": "Mobile", "units": 68.0, "revenue": 60000.0}, {"date": "2024-01-07T00:00:00", "person": "Hemanth", "region": "North", "product": "Mobile", "units": 71.0, "revenue": 70000.0}, {"date": "2024-01-08T00:00:00", "person": "Shanu", "region": "North", "product": "Mobile", "units": 82.0, "revenue": 80000.0}, {"date": "2024-01-09T00:00:00", "person": "Harsha", "region": "North", "product": "Mobile", "units": 93.0, "revenue": 90000.0}, {"date": "2025-01-26T00:00:00", "person": "Bangaru", "region": "South", "product": "Mobile", "units": 39.0, "revenue": 15000.0}, {"date": "2025-01-27T00:00:00", "person": "Akshay", "region": "South", "product": "Laptop", "units": 38.0, "revenue": 25000.0}, {"date": "2025-01-28T00:00:00", "person": "Kiran", "region": "South", "product": "Laptop", "units": 37.0, "revenue": 35000.0}, {"date": "2025-01-29T00:00:00", "person": "Yash", "region": "South", "product": "Laptop", "units": 29.0, "revenue": 45000.0}, {"date": "2025-01-30T00:00:00", "person": "Toxic", "region": "South", "product": "Laptop", "units": 27.0, "revenue": 55000.0}, {"date": "2025-01-31T00:00:00", "person": "Pavan", "region": "South", "product": "Laptop", "units": 28.0, "revenue": 65000.0}, {"date": "2025-02-01T00:00:00", "person": "Karthik", "region": "South", "product": "Laptop", "units": 18.0, "revenue": 75000.0}, {"date": "2025-02-02T00:00:00", "person": "Pitta", "region": "South", "product": "Laptop", "units": 19.0, "revenue": 85000.0}, {"date": "2025-02-03T00:00:00", "person": "Chintu", "region": "South", "product": "Laptop", "units": 17.0, "revenue": 95000.0}, {"date": "2025-02-04T00:00:00", "person": "Syam", "region": "South", "product": "Laptop", "units": 41.0, "revenue": 100000.0}, {"date": "2025-02-05T00:00:00", "person": "Rahul", "region": "East", "product": "Laptop", "units": 42.0, "revenue": 150000.0}, {"date": "2025-02-06T00:00:00", "person": "Naveen", "region": "East", "product": "Tablet", "units": 43.0, "revenue": 250000.0}, {"date": "2025-02-07T00:00:00", "person": "Ganesh", "region": "East", "product": "Tablet", "units": 52.0, "revenue": 350000.0}, {"date": "2025-02-08T00:00:00", "person": "Narashima", "region": "East", "product": "Tablet", "units": 53.0, "revenue": 7000.0}, {"date": "2025-02-09T00:00:00", "person": "Navya", "region": "East", "product": "Tablet", "units": 51.0, "revenue": 850.0}, {"date": "2025-02-10T00:00:00", "person": "Divya", "region": "East", "product": "Tablet", "units": 63.0, "revenue": 650.0}, {"date": "2025-02-11T00:00:00", "person": "Durga", "region": "East", "product": "Tablet", "units": 61.0, "revenue": 350.0}, {"date": "2025-02-12T00:00:00", "person": "chandu", "region": "East", "product": "Tablet", "units": 62.0, "revenue": 250.0}, {"date": "2025-02-13T00:00:00", "person": "Harika", "region": "East", "product": "Tablet", "units": 67.0, "revenue": 150.0}, {"date": "2025-02-14T00:00:00", "person": "Deepu", "region": "East", "product": "Tablet", "units": 68.0, "revenue": 4850.0}, {"date": "2025-02-15T00:00:00", "person": "Ruchisya", "region": "West", "product": "Tablet", "units": 69.0, "revenue": 254.0}, {"date": "2025-02-16T00:00:00", "person": "Roja", "region": "West", "product": "Tablet", "units": 10.0, "revenue": 3610.0}, {"date": "2025-02-17T00:00:00", "person": "Bhadram", "region": "West", "product": "Tv's", "units": 20.0, "revenue": 258.0}, {"date": "2025-02-18T00:00:00", "person": "Bhadra", "region": "West", "product": "Tv's", "units": 40.0, "revenue": 2145.0}, {"date": "2025-02-19T00:00:00", "person": "Bhadri", "region": "West", "product": "Tv's", "units": 80.0, "revenue": 2365.0}, {"date": "2025-02-20T00:00:00", "person": "Chitti", "region": "West", "product": "Tv's", "units": 50.0, "revenue": 589.0}, {"date": "2025-02-21T00:00:00", "person": "Shaillu", "region": "West", "product": "Tv's", "units": 30.0, "revenue": 6589.0}, {"date": "2025-02-22T00:00:00", "person": "Ajay", "region": "West", "product": "Tv's", "units": 90.0, "revenue": 6589.0}, {"date": "2025-02-23T00:00:00", "person": "Mohan", "region": "West", "product": "Tv's", "units": 60.0, "revenue": 5698.0}, {"date": "2025-02-24T00:00:00", "person": "Sanjay", "region": "West", "product": "Tv's", "units": 70.0, "revenue": 5478.0}, {"date": "2025-02-25T00:00:00", "person": "Siva subramayam", "region": "East", "product": "Tv's", "units": 100.0, "revenue": 5412.0}, {"date": "2025-02-26T00:00:00", "person": "Janikiram", "region": "East", "product": "Tv's", "units": 1.0, "revenue": 2365.0}, {"date": "2025-02-27T00:00:00", "person": "Jagadesh", "region": "East", "product": "Tv's", "units": 7.0, "revenue": 2145.0}, {"date": "2025-02-28T00:00:00", "person": "Bhavani", "region": "West", "product": "Mobile", "units": 9.0, "revenue": 258.0}, {"date": "2025-03-01T00:00:00", "person": "Srinu", "region": "West", "product": "Laptop", "units": 8.0, "revenue": 2698.0}, {"date": "2025-03-02T00:00:00", "person": "Jogi", "region": "West", "product": "Tv's", "units": 4.0, "revenue": 3578.0}, {"date": "2025-03-03T00:00:00", "person": "Rishitha", "region": "South", "product": "Tablet", "units": 5.0, "revenue": 1496.0}, {"date": "2025-03-04T00:00:00", "person": "Sushmitha", "region": "South", "product": "Tv's", "units": 2.0, "revenue": 2546.0}, {"date": "2025-03-05T00:00:00", "person": "Sushma", "region": "South", "product": "Tablet", "units": 3.0, "revenue": 2136.0}, {"date": "2025-03-06T00:00:00", "person": "Chadini", "region": "North", "product": "Mobile", "units": 6.0, "revenue": 2546.0}, {"date": "2025-03-07T00:00:00", "person": "Reena", "region": "North", "product": "Laptop", "units": 10.0, "revenue": 3569.0}, {"date": "2025-03-08T00:00:00", "person": "Madhuri", "region": "North", "product": "Tv's", "units": 15.0, "revenue": 489.0}, {"date": "2025-03-09T00:00:00", "person": "Maha", "region": "South", "product": "Laptop", "units": 18.0, "revenue": 6523.0}];
+let data = INITIAL.map(x=>({...x}));
+let charts = {};
+let fileHandle = null;
+const $ = id => document.getElementById(id);
+const money = n => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',maximumFractionDigits:0}).format(n);
+const sum = (a,k)=>a.reduce((s,x)=>s+(+x[k]||0),0);
+const unique = a=>[...new Set(a)].sort();
+function monthKey(s){let d=new Date(s);return isNaN(d)?String(s):d.toLocaleString('en',{month:'short',year:'numeric'});}
+function fillSelect(id,values){let el=$(id),old=el.value;el.innerHTML='<option value="All">All</option>'+values.map(v=>`<option>${String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}</option>`).join('');el.value=values.includes(old)?old:'All';}
+function refreshFilters(){fillSelect('region',unique(data.map(x=>x.region)));fillSelect('product',unique(data.map(x=>x.product)));fillSelect('person',unique(data.map(x=>x.person)));fillSelect('month',unique(data.map(x=>monthKey(x.date))));}
+function selected(){return data.filter(x=>['region','product','person','month'].every(k=>$(k).value==='All'||(k==='month'?monthKey(x.date):x[k])===$(k).value));}
+function aggregate(arr,key){let o={};arr.forEach(x=>o[x[key]]=(o[x[key]]||0)+(+x.revenue||0));return Object.entries(o).sort((a,b)=>b[1]-a[1]);}
+function chart(id,type,labels,values,horizontal=false){if(charts[id])charts[id].destroy();charts[id]=new Chart($(id),{type,data:{labels,datasets:[{data:values,backgroundColor:['#2f75b5','#16a6a1','#f2b84b','#7895b2','#8a78bd','#e28b72','#5b9c82'],borderWidth:1,borderRadius:type==='bar'?5:0}]},options:{responsive:true,maintainAspectRatio:false,indexAxis:horizontal?'y':'x',plugins:{legend:{display:type==='doughnut',position:'bottom'}},scales:type==='doughnut'?{}:{y:{beginAtZero:true,ticks:{callback:v=>new Intl.NumberFormat('en-IN',{notation:'compact'}).format(v)}},x:{ticks:{autoSkip:false,maxRotation:35}}}}});}
+function render(){
+ let a=selected(),rev=sum(a,'revenue'),units=sum(a,'units');
+ $('revenue').textContent=money(rev);$('units').textContent=units.toLocaleString('en-IN');$('records').textContent=a.length.toLocaleString('en-IN');$('average').textContent=money(a.length?rev/a.length:0);
+ let rg=aggregate(a,'region'),pr=aggregate(a,'product'),pe=aggregate(a,'person');
+ let mo={};a.forEach(x=>{let k=monthKey(x.date);mo[k]=(mo[k]||0)+x.revenue});
+ chart('regionChart','bar',rg.map(x=>x[0]),rg.map(x=>x[1]),true);
+ chart('productChart','doughnut',pr.map(x=>x[0]),pr.map(x=>x[1]));
+ let mEntries=Object.entries(mo);chart('monthChart','line',mEntries.map(x=>x[0]),mEntries.map(x=>x[1]));
+ chart('personChart','bar',pe.slice(0,10).map(x=>x[0]),pe.slice(0,10).map(x=>x[1]),true);
+ const insights=[];
+ if(a.length){
+  if(rg.length)insights.push(`Leading region: <b>${rg[0][0]}</b> contributes ${money(rg[0][1])} (${(rg[0][1]/rev*100).toFixed(1)}%) of filtered revenue.`);
+  if(pr.length)insights.push(`Leading product: <b>${pr[0][0]}</b> contributes ${money(pr[0][1])} (${(pr[0][1]/rev*100).toFixed(1)}%) of filtered revenue.`);
+  if(pe.length)insights.push(`Top salesperson: <b>${pe[0][0]}</b> with ${money(pe[0][1])} revenue.`);
+  if(pe.length>=3)insights.push(`Top 3 salespeople contribute ${((pe.slice(0,3).reduce((s,x)=>s+x[1],0)/rev)*100).toFixed(1)}% of filtered revenue.`);
+ }else insights.push('No records match the selected filters.');
+ $('insights').innerHTML=insights.map(x=>`<div class="insight">${x}</div>`).join('');
+ $('body').innerHTML=a.map(x=>`<tr><td>${x.date}</td><td>${x.person}</td><td>${x.region}</td><td>${x.product}</td><td>${x.units}</td><td>${money(x.revenue)}</td></tr>`).join('');
+}
+['region','product','person','month'].forEach(id=>$(id).addEventListener('change',render));
+function parseWorkbook(buffer){
+ const book=XLSX.read(buffer,{type:'array',cellDates:true});
+ let sheet=book.Sheets['Sheet1']||book.Sheets[book.SheetNames[0]];
+ const raw=XLSX.utils.sheet_to_json(sheet,{defval:null,raw:false});
+ if(!raw.length)throw Error('No data rows found in the first data sheet.');
+ const keys=Object.keys(raw[0]);
+ const find=k=>keys.find(h=>h.trim().toLowerCase()===k);
+ const kd=find('date'),kp=find('sales person')||find('salesperson'),kr=find('region'),kprod=find('product'),ku=find('units'),kre=find('revenue');
+ if(![kd,kp,kr,kprod,ku,kre].every(Boolean))throw Error('Could not find the expected columns: Date, Sales person, Region, Product, Units, Revenue.');
+ return raw.filter(r=>r[kd]!==null).map(r=>({date:String(r[kd]),person:String(r[kp]),region:String(r[kr]),product:String(r[kprod]),units:Number(r[ku])||0,revenue:Number(r[kre])||0}));
+}
+async function loadFile(file){try{let parsed=parseWorkbook(await file.arrayBuffer());data=parsed;refreshFilters();render();$('status').textContent=`Loaded ${data.length} records from ${file.name}.`; }catch(e){alert('Could not load workbook: '+e.message);}}
+$('upload').onclick=()=>$('file').click();
+$('file').onchange=e=>{if(e.target.files[0])loadFile(e.target.files[0]);};
+$('connect').onclick=async()=>{
+ if(!window.showOpenFilePicker){alert('Automatic file refresh needs Chrome or Edge on a supported desktop. You can still use Upload / refresh Excel.');return;}
+ try{[fileHandle]=await window.showOpenFilePicker({types:[{description:'Excel workbook',accept:{'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':['.xlsx']}}],multiple:false});
+  await readConnected();$('status').textContent='Connected to '+(await fileHandle.getFile()).name+'. Auto-refresh every 30 seconds while this page stays open.';
+ }catch(e){if(e.name!=='AbortError')alert(e.message);}
+};
+async function readConnected(){if(!fileHandle)return;const f=await fileHandle.getFile();await loadFile(f);}
+setInterval(async()=>{if(fileHandle){try{await readConnected();}catch(e){$('status').textContent='Auto-refresh paused: '+e.message;}}},30000);
+refreshFilters();render();
+</script></body></html>
